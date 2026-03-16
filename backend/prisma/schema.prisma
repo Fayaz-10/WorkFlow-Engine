@@ -1,0 +1,219 @@
+// FlowForge Prisma Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum UserRole {
+  admin
+  user
+}
+
+enum StepType {
+  task
+  approval
+  notification
+}
+
+enum TriggerType {
+  manual
+  webhook
+  schedule
+  event
+}
+
+enum ExecutionStatus {
+  pending
+  in_progress
+  waiting_approval
+  completed
+  failed
+  canceled
+}
+
+enum LogEventType {
+  execution_started
+  step_started
+  rule_evaluated
+  rule_selected
+  step_completed
+  step_failed
+  approval_waiting
+  approval_approved
+  approval_rejected
+  notification_sent
+  execution_completed
+  execution_failed
+  execution_canceled
+  retry_started
+}
+
+enum LogStatus {
+  info
+  success
+  warning
+  error
+}
+
+enum ExecutionStepStatus {
+  pending
+  running
+  completed
+  failed
+  skipped
+}
+
+// Models
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         UserRole  @default(user)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  executions Execution[]
+
+  @@map("users")
+}
+
+model Workflow {
+  id           String      @id @default(uuid())
+  name         String
+  description  String?     @db.Text
+  version      Int         @default(1)
+  isActive     Boolean     @default(true) @map("is_active")
+  inputSchema  Json       @default("[]") @map("input_schema")
+  startStepId  String?     @map("start_step_id")
+  triggerType  TriggerType @default(manual) @map("trigger_type")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  steps     Step[]
+  executions Execution[]
+
+  @@index([isActive])
+  @@index([createdAt])
+  @@map("workflows")
+}
+
+model Step {
+  id         String    @id @default(uuid())
+  workflowId String    @map("workflow_id")
+  name       String
+  stepType   StepType  @map("step_type")
+  order      Int
+  config     Json      @default("{}") @map("step_config")
+  condition  String?   @map("step_condition")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  workflow          Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  rules             Rule[]
+  executionLogs    ExecutionLog[]
+  executionSteps   ExecutionStep[]
+
+  @@unique([workflowId, order])
+  @@index([workflowId])
+  @@map("steps")
+}
+
+model Rule {
+  id          String    @id @default(uuid())
+  stepId      String    @map("step_id")
+  condition   String
+  nextStepId  String?   @map("next_step_id")
+  priority    Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  step Step @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@unique([stepId, priority])
+  @@index([stepId])
+  @@map("rules")
+}
+
+model Execution {
+  id              String           @id @default(uuid())
+  workflowId      String           @map("workflow_id")
+  workflowVersion Int              @map("workflow_version")
+  status          ExecutionStatus  @default(pending)
+  data            Json             @default("{}")
+  currentStepId   String?          @map("current_step_id")
+  retries         Int              @default(0)
+  triggeredBy     String           @map("triggered_by")
+  startedAt       DateTime         @default(now()) @map("started_at")
+  endedAt         DateTime?        @map("ended_at")
+
+  // Relations
+  workflow Workflow      @relation(fields: [workflowId], references: [id])
+  triggerer User        @relation(fields: [triggeredBy], references: [id])
+  logs     ExecutionLog[]
+  steps    ExecutionStep[]
+
+  @@index([workflowId])
+  @@index([status])
+  @@index([triggeredBy])
+  @@index([startedAt])
+  @@map("executions")
+}
+
+model ExecutionLog {
+  id         String       @id @default(uuid())
+  executionId String      @map("execution_id")
+  stepId     String?      @map("step_id")
+  stepName   String?      @map("step_name")
+  eventType  LogEventType @map("event_type")
+  message    String       @db.Text
+  metadata   Json         @default("{}")
+  status     LogStatus    @default(info)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  // Relations
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  step      Step?    @relation(fields: [stepId], references: [id])
+
+  @@index([executionId])
+  @@index([stepId])
+  @@index([createdAt])
+  @@index([eventType])
+  @@map("execution_logs")
+}
+
+model ExecutionStep {
+  id            String              @id @default(uuid())
+  executionId  String              @map("execution_id")
+  stepId       String              @map("step_id")
+  stepName     String              @map("step_name")
+  stepType     StepType            @map("step_type")
+  stepOrder    Int                @map("step_order")
+  status       ExecutionStepStatus @default(pending)
+  input        Json                @default("{}") @map("input_data")
+  output       Json?               @map("output_data")
+  errorMessage String?             @map("error_message")
+  startedAt    DateTime?          @map("started_at")
+  completedAt  DateTime?          @map("completed_at")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  // Relations
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  step      Step     @relation(fields: [stepId], references: [id])
+
+  @@unique([executionId, stepId])
+  @@index([executionId])
+  @@index([stepId])
+  @@map("execution_steps")
+}
