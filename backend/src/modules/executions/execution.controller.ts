@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import ExecutionService from './execution.service';
 import { apiSuccess, apiError } from '../../utils/api-response';
 import { APP_CONSTANTS } from '../../constants/app.constants';
+import { decodeToken } from '../../utils/jwt';
 
 export class ExecutionController {
   async findAll(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -128,7 +129,29 @@ export class ExecutionController {
   async approve(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
-      console.log('[ExecutionController] approve requested for execution:', id);
+      
+      // Check user role - only admin can approve
+      let userRole = 'user';
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const decoded = decodeToken(token);
+        if (decoded) {
+          userRole = decoded.role || 'user';
+        }
+      }
+      
+      console.log('[ExecutionController] approve requested for execution:', id, 'by role:', userRole);
+      
+      if (userRole !== 'admin') {
+        console.log('[ExecutionController] approve blocked for non-admin');
+        res.status(403).json({
+          success: false,
+          message: 'Only admins can approve or reject workflow approval steps.'
+        });
+        return;
+      }
+      
       const execution = await ExecutionService.approve(id);
       console.log('[ExecutionController] approve success, execution status:', execution.status);
       apiSuccess(res, 'Execution approved successfully', execution);
@@ -149,7 +172,29 @@ export class ExecutionController {
   async reject(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
-      console.log('[ExecutionController] reject requested for execution:', id);
+      
+      // Check user role - only admin can reject
+      let userRole = 'user';
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const decoded = decodeToken(token);
+        if (decoded) {
+          userRole = decoded.role || 'user';
+        }
+      }
+      
+      console.log('[ExecutionController] reject requested for execution:', id, 'by role:', userRole);
+      
+      if (userRole !== 'admin') {
+        console.log('[ExecutionController] reject blocked for non-admin');
+        res.status(403).json({
+          success: false,
+          message: 'Only admins can approve or reject workflow approval steps.'
+        });
+        return;
+      }
+      
       const execution = await ExecutionService.reject(id);
       console.log('[ExecutionController] reject success, execution status:', execution.status);
       apiSuccess(res, 'Execution rejected successfully', execution);

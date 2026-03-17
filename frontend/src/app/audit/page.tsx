@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Zap, Workflow, Play, BarChart3, LogOut, User, ArrowLeft, Clock, CheckCircle, XCircle, AlertCircle, Filter } from 'lucide-react';
+import { Zap, Workflow, Play, BarChart3, LogOut, User, ArrowLeft, Clock, CheckCircle, XCircle, AlertCircle, Filter, Search } from 'lucide-react';
 import api from '@/lib/axios';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/ui/search-input';
@@ -47,7 +47,6 @@ export default function AuditLogPage() {
     setLoading(true);
     setError(null);
     try {
-      // Fetch executions for filter dropdown
       const execResponse = await api.get('/executions?limit=100');
       const execData = execResponse.data?.data?.executions || [];
       setExecutions(execData.map((e: any) => ({
@@ -59,7 +58,6 @@ export default function AuditLogPage() {
         endedAt: e.endedAt,
       })));
 
-      // Fetch audit logs
       const response = await api.get('/audit?limit=100');
       const logData = response.data?.data?.logs || [];
       setLogs(logData);
@@ -78,7 +76,7 @@ export default function AuditLogPage() {
       case 'error':
         return <XCircle className="w-4 h-4 text-red-500" />;
       case 'warning':
-        return <AlertCircle className="w-4 h-4 text-yellow-500" />;
+        return <AlertCircle className="w-4 h-4 text-amber-500" />;
       default:
         return <Clock className="w-4 h-4 text-blue-500" />;
     }
@@ -125,65 +123,59 @@ export default function AuditLogPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <div className="min-h-screen bg-slate-50/50">
       {/* Header */}
-      <header style={{ backgroundColor: 'white', borderBottom: '1px solid #e2e8f0', padding: '16px 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button onClick={() => router.push('/dashboard')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}>
-              <ArrowLeft style={{ width: '20px', height: '20px', color: '#64748b' }} />
+      <header className="bg-white border-b border-slate-200/50">
+        <div className="px-6 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button onClick={() => router.push('/dashboard')} className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
+              <ArrowLeft className="w-5 h-5 text-slate-500" />
             </button>
-            <div style={{ width: '40px', height: '40px', backgroundColor: '#4f46e5', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Zap style={{ width: '24px', height: '24px', color: 'white' }} />
+            <div className="w-9 h-9 bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl flex items-center justify-center shadow-lg shadow-slate-900/20">
+              <Zap className="w-5 h-5 text-white" />
             </div>
-            <span style={{ fontSize: '20px', fontWeight: 'bold', color: '#0f172a' }}>FlowForge</span>
+            <span className="text-xl font-bold text-slate-900">FlowForge</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <Link href="/login" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', textDecoration: 'none' }}>
-              <LogOut style={{ width: '20px', height: '20px' }} />
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all">
+              <LogOut className="w-4 h-4" />
               <span>Logout</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <div style={{ display: 'flex' }}>
+      <div className="flex">
         {/* Sidebar */}
-        <aside style={{ width: '256px', backgroundColor: 'white', borderRight: '1px solid #e2e8f0', minHeight: '100vh', padding: '16px' }}>
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <Link href="/dashboard" style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              color: '#64748b', borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textDecoration: 'none', backgroundColor: 'transparent'
-            }}>
-              <Workflow style={{ width: '20px', height: '20px' }} />
+        <aside className="w-60 bg-white border-r border-slate-200/50 min-h-[calc(100vh-65px)] p-4">
+          <nav className="space-y-1.5">
+            <Link href="/dashboard" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all">
+              <Workflow className="w-5 h-5" />
               <span>Workflows</span>
             </Link>
-            <Link href="/dashboard?tab=executions" style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              color: '#64748b', borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textDecoration: 'none', backgroundColor: 'transparent'
-            }}>
-              <Play style={{ width: '20px', height: '20px' }} />
+            <Link href="/dashboard?tab=executions" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all">
+              <Play className="w-5 h-5" />
               <span>Executions</span>
             </Link>
-            <Link href="/audit" style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              backgroundColor: '#eef2ff', color: '#4f46e5', borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textDecoration: 'none'
-            }}>
-              <BarChart3 style={{ width: '20px', height: '20px' }} />
+            <Link href="/audit" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-slate-900 text-white shadow-lg shadow-slate-900/20">
+              <BarChart3 className="w-5 h-5" />
               <span>Audit Logs</span>
             </Link>
           </nav>
         </aside>
 
         {/* Main Content */}
-        <main style={{ flex: 1, padding: '32px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#0f172a' }}>Audit Logs</h1>
+        <main className="flex-1 p-8">
+          <div className="flex justify-between items-center mb-8">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Audit Logs</h1>
+              <p className="text-slate-500 mt-1">Track and monitor all workflow execution events</p>
+            </div>
           </div>
 
           {/* Filters */}
-          <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
-            <div style={{ flex: 1, maxWidth: '400px' }}>
+          <div className="flex gap-4 mb-6">
+            <div className="flex-1 max-w-md">
               <SearchInput
                 placeholder="Search logs by message or step name..."
                 value={searchTerm}
@@ -194,7 +186,7 @@ export default function AuditLogPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '14px' }}
+              className="input-modern w-auto"
             >
               <option value="all">All Status</option>
               <option value="info">Info</option>
@@ -206,16 +198,17 @@ export default function AuditLogPage() {
 
           {/* Error Message */}
           {error && (
-            <div style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '12px 16px', borderRadius: '8px', marginBottom: '24px' }}>
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3.5 rounded-xl mb-6 flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
               {error}
             </div>
           )}
 
           {/* Loading */}
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '48px' }}>
-              <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#4f46e5', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto' }}></div>
-              <p style={{ color: '#64748b', marginTop: '16px' }}>Loading audit logs...</p>
+            <div className="flex flex-col items-center justify-center py-20">
+              <div className="spinner spinner-lg text-primary mb-4"></div>
+              <p className="text-slate-500 font-medium">Loading audit logs...</p>
             </div>
           ) : filteredLogs.length === 0 ? (
             <EmptyState
@@ -224,35 +217,35 @@ export default function AuditLogPage() {
               description={searchTerm || statusFilter !== 'all' ? "Try adjusting your filters" : "Run some workflows to see audit logs"}
             />
           ) : (
-            <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <table className="table-modern">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-                    <th style={{ textAlign: 'left', padding: '12px 16px', color: '#64748b', fontWeight: 500, fontSize: '13px' }}>Timestamp</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px', color: '#64748b', fontWeight: 500, fontSize: '13px' }}>Event</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px', color: '#64748b', fontWeight: 500, fontSize: '13px' }}>Step</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px', color: '#64748b', fontWeight: 500, fontSize: '13px' }}>Message</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px', color: '#64748b', fontWeight: 500, fontSize: '13px' }}>Status</th>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Event</th>
+                    <th>Step</th>
+                    <th>Message</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredLogs.map((log) => (
-                    <tr key={log.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', color: '#64748b' }}>
+                    <tr key={log.id}>
+                      <td className="text-sm text-slate-500 whitespace-nowrap">
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: '#0f172a' }}>
+                      <td>
+                        <span className="text-sm font-medium text-slate-900">
                           {getEventTypeLabel(log.eventType)}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', color: '#64748b' }}>
+                      <td className="text-sm text-slate-500">
                         {log.stepName || '-'}
                       </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', color: '#334155', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <td className="text-sm text-slate-600 max-w-xs truncate">
                         {log.message}
                       </td>
-                      <td style={{ padding: '12px 16px' }}>
+                      <td>
                         <Badge variant={getStatusBadgeVariant(log.status)}>
                           {log.status}
                         </Badge>
@@ -265,7 +258,6 @@ export default function AuditLogPage() {
           )}
         </main>
       </div>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

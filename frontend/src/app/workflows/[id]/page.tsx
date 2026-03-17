@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Zap, Workflow, Play, BarChart3, LogOut, User, ArrowLeft, Plus, Trash2, Edit, Check, X, ChevronRight } from 'lucide-react';
+import { Zap, Workflow, Play, BarChart3, LogOut, User, ArrowLeft, Plus, Trash2, Edit, Check, X, ChevronRight, FileText } from 'lucide-react';
 import api from '@/lib/axios';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
@@ -38,6 +38,7 @@ interface WorkflowDetail {
     type: string;
     required: boolean;
     allowed_values?: string[];
+    default_value?: string;
     description?: string;
   }>;
   startStepId: string | null;
@@ -50,6 +51,7 @@ export default function WorkflowDetailPage() {
   const params = useParams();
   const router = useRouter();
   const workflowId = params.id as string;
+  console.log('[WorkflowDetail] workflowId from params:', workflowId);
   
   const [workflow, setWorkflow] = useState<WorkflowDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,9 +60,29 @@ export default function WorkflowDetailPage() {
   const [executionData, setExecutionData] = useState<Record<string, unknown>>({});
   const [executing, setExecuting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   
   const { success, error: showError } = useToast();
   const { handleError } = useApiError();
+  const [currentUserRole, setCurrentUserRole] = useState<string>('user');
+
+  useEffect(() => {
+    const userStr = localStorage.getItem('user');
+    console.log('[WorkflowDetail] userStr from localStorage:', userStr);
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        console.log('[WorkflowDetail] parsed user:', user);
+        console.log('[WorkflowDetail] user.role:', user.role);
+        setCurrentUserRole(user.role || 'user');
+      } catch {
+        console.log('[WorkflowDetail] error parsing user');
+        setCurrentUserRole('user');
+      }
+    } else {
+      console.log('[WorkflowDetail] no user in localStorage');
+    }
+  }, []);
 
   useEffect(() => {
     if (workflowId) {
@@ -97,21 +119,37 @@ export default function WorkflowDetailPage() {
   };
 
   const handleDelete = async () => {
+    console.log('[Delete] confirm clicked');
+    console.log('[Delete] workflow id:', workflowId);
+    setDeleting(true);
     try {
-      await api.delete(`/workflows/${workflowId}`);
+      console.log('[Delete] sending DELETE request to /workflows/', workflowId);
+      const response = await api.delete(`/workflows/${workflowId}`);
+      console.log('[Delete] response status:', response.status);
+      console.log('[Delete] response data:', response.data);
+      setShowDeleteConfirm(false);
       success('Workflow deleted successfully');
-      router.push('/dashboard');
+      console.log('[Delete] about to redirect to dashboard');
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 100);
     } catch (err: any) {
+      console.log('[Delete] error caught:', err);
+      console.log('[Delete] error response:', err.response);
+      console.log('[Delete] error status:', err.response?.status);
+      console.log('[Delete] error data:', err.response?.data);
       handleError(err, 'Failed to delete workflow');
+    } finally {
+      setDeleting(false);
     }
   };
 
   const getStepTypeColor = (type: string) => {
     switch (type) {
-      case 'task': return { bg: '#dbeafe', color: '#1e40af' };
-      case 'approval': return { bg: '#fef3c7', color: '#92400e' };
-      case 'notification': return { bg: '#dcfce7', color: '#166534' };
-      default: return { bg: '#f1f5f9', color: '#475569' };
+      case 'task': return { bg: 'bg-blue-100', color: 'text-blue-700' };
+      case 'approval': return { bg: 'bg-amber-100', color: 'text-amber-700' };
+      case 'notification': return { bg: 'bg-green-100', color: 'text-green-700' };
+      default: return { bg: 'bg-slate-100', color: 'text-slate-700' };
     }
   };
 
@@ -121,15 +159,18 @@ export default function WorkflowDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#4f46e5', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="spinner spinner-lg text-primary mb-4"></div>
+          <p className="text-slate-500 font-medium">Loading workflow...</p>
+        </div>
       </div>
     );
   }
 
   if (error || !workflow) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', padding: '32px' }}>
+      <div className="min-h-screen bg-slate-50 p-8">
         <EmptyState
           icon="search"
           title="Workflow not found"
@@ -141,85 +182,78 @@ export default function WorkflowDetailPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <div className="min-h-screen bg-slate-50/50">
       {/* Header */}
-      <header style={{ backgroundColor: 'white', borderBottom: '1px solid #e2e8f0', padding: '16px 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button onClick={() => router.push('/dashboard')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '8px' }}>
-              <ArrowLeft style={{ width: '20px', height: '20px', color: '#64748b' }} />
+      <header className="bg-white border-b border-slate-200/50">
+        <div className="px-6 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button onClick={() => router.push('/dashboard')} className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
+              <ArrowLeft className="w-5 h-5 text-slate-500" />
             </button>
-            <div style={{ width: '40px', height: '40px', backgroundColor: '#4f46e5', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Zap style={{ width: '24px', height: '24px', color: 'white' }} />
+            <div className="w-9 h-9 bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl flex items-center justify-center shadow-lg shadow-slate-900/20">
+              <Zap className="w-5 h-5 text-white" />
             </div>
-            <span style={{ fontSize: '20px', fontWeight: 'bold', color: '#0f172a' }}>FlowForge</span>
+            <span className="text-xl font-bold text-slate-900">FlowForge</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <Link href="/login" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', textDecoration: 'none' }}>
-              <LogOut style={{ width: '20px', height: '20px' }} />
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all">
+              <LogOut className="w-4 h-4" />
               <span>Logout</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <div style={{ display: 'flex' }}>
+      <div className="flex">
         {/* Sidebar */}
-        <aside style={{ width: '256px', backgroundColor: 'white', borderRight: '1px solid #e2e8f0', minHeight: '100vh', padding: '16px' }}>
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <Link href="/dashboard" style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              color: '#64748b', borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textDecoration: 'none', backgroundColor: 'transparent'
-            }}>
-              <Workflow style={{ width: '20px', height: '20px' }} />
+        <aside className="w-60 bg-white border-r border-slate-200/50 min-h-[calc(100vh-65px)] p-4">
+          <nav className="space-y-1.5">
+            <Link href="/dashboard" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all">
+              <Workflow className="w-5 h-5" />
               <span>Workflows</span>
             </Link>
-            <Link href="/dashboard?tab=executions" style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              color: '#64748b', borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textDecoration: 'none', backgroundColor: 'transparent'
-            }}>
-              <Play style={{ width: '20px', height: '20px' }} />
+            <Link href="/dashboard?tab=executions" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all">
+              <Play className="w-5 h-5" />
               <span>Executions</span>
             </Link>
-            <Link href="/audit" style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              color: '#64748b', borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textDecoration: 'none', backgroundColor: 'transparent'
-            }}>
-              <BarChart3 style={{ width: '20px', height: '20px' }} />
+            <Link href="/audit" className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all">
+              <BarChart3 className="w-5 h-5" />
               <span>Audit Logs</span>
             </Link>
           </nav>
         </aside>
 
         {/* Main Content */}
-        <main style={{ flex: 1, padding: '32px' }}>
+        <main className="flex-1 p-8">
           {/* Workflow Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
+          <div className="flex justify-between items-start mb-8">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                <h1 style={{ fontSize: '28px', fontWeight: 'bold', color: '#0f172a' }}>{workflow.name}</h1>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-2xl font-bold text-slate-900">{workflow.name}</h1>
                 <Badge variant={workflow.isActive ? 'success' : 'default'}>
                   {workflow.isActive ? 'Active' : 'Inactive'}
                 </Badge>
-                <span style={{ fontSize: '14px', color: '#64748b' }}>v{workflow.version}</span>
+                <span className="text-sm text-slate-500">v{workflow.version}</span>
               </div>
               {workflow.description && (
-                <p style={{ color: '#64748b', fontSize: '14px' }}>{workflow.description}</p>
+                <p className="text-slate-500">{workflow.description}</p>
               )}
             </div>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button
-                onClick={() => setShowDeleteConfirm(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: 'white', color: '#ef4444', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
-              >
-                <Trash2 style={{ width: '16px', height: '16px' }} />
-                Delete
-              </button>
+            <div className="flex gap-3">
+              {currentUserRole === 'admin' && (
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="btn-secondary text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete
+                </button>
+              )}
               <button
                 onClick={() => setShowExecuteModal(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#4f46e5', color: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+                className="btn-primary"
               >
-                <Play style={{ width: '16px', height: '16px' }} />
+                <Play className="w-4 h-4 mr-2" />
                 Execute
               </button>
             </div>
@@ -227,17 +261,21 @@ export default function WorkflowDetailPage() {
 
           {/* Input Schema */}
           {workflow.inputSchema && workflow.inputSchema.length > 0 && (
-            <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px', marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', marginBottom: '16px' }}>Input Schema</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 mb-6 shadow-sm">
+              <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-slate-500" />
+                Input Schema
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {workflow.inputSchema.map((field, idx) => (
-                  <div key={idx} style={{ padding: '12px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                    <div style={{ fontSize: '14px', fontWeight: '500', color: '#0f172a' }}>{field.name}</div>
-                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                      {field.type} {field.required && <Badge variant="info">Required</Badge>}
+                  <div key={idx} className="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-medium text-slate-900">{field.name}</span>
+                      {field.required && <span className="text-xs px-1.5 py-0.5 bg-red-100 text-red-600 rounded">Required</span>}
                     </div>
+                    <div className="text-sm text-slate-500 capitalize">{field.type}</div>
                     {field.description && (
-                      <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>{field.description}</div>
+                      <div className="text-sm text-slate-500 mt-1">{field.description}</div>
                     )}
                   </div>
                 ))}
@@ -246,8 +284,11 @@ export default function WorkflowDetailPage() {
           )}
 
           {/* Steps Flow */}
-          <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', marginBottom: '16px' }}>Workflow Steps</h3>
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 className="text-lg font-semibold text-slate-900 mb-6 flex items-center gap-2">
+              <Workflow className="w-5 h-5 text-slate-500" />
+              Workflow Steps
+            </h3>
             {workflow.steps.length === 0 ? (
               <EmptyState
                 icon="inbox"
@@ -256,38 +297,32 @@ export default function WorkflowDetailPage() {
                 action={{ label: 'Add Step', onClick: () => {} }}
               />
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="space-y-4">
                 {workflow.steps.map((step, idx) => (
-                  <div key={step.id} style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div key={step.id} className="flex items-center gap-4">
                     {/* Step Card */}
-                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '16px', padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ width: '40px', height: '40px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '600', fontSize: '14px',
-                        backgroundColor: step.stepType === 'task' ? '#dbeafe' : step.stepType === 'approval' ? '#fef3c7' : '#dcfce7',
-                        color: step.stepType === 'task' ? '#1e40af' : step.stepType === 'approval' ? '#92400e' : '#166534'
-                      }}>
+                    <div className="flex-1 flex items-center gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${getStepTypeColor(step.stepType).bg} ${getStepTypeColor(step.stepType).color}`}>
                         {idx + 1}
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '15px', fontWeight: '600', color: '#0f172a' }}>{step.name}</div>
-                        <div style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>
-                          <Badge variant={step.stepType === 'task' ? 'info' : step.stepType === 'approval' ? 'warning' : 'success'}>
+                      <div className="flex-1">
+                        <div className="font-semibold text-slate-900">{step.name}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className={`badge-modern ${getStepTypeColor(step.stepType).bg} ${getStepTypeColor(step.stepType).color}`}>
                             {step.stepType}
-                          </Badge>
+                          </span>
+                          {step.rules && step.rules.length > 0 && (
+                            <span className="text-sm text-slate-500">{step.rules.length} rule{step.rules.length !== 1 ? 's' : ''}</span>
+                          )}
                         </div>
                       </div>
-                      {/* Rules count */}
-                      {step.rules && step.rules.length > 0 && (
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>
-                          {step.rules.length} rule{step.rules.length !== 1 ? 's' : ''}
-                        </div>
-                      )}
                     </div>
                     
                     {/* Arrow or Terminal */}
                     {idx < workflow.steps.length - 1 ? (
-                      <ChevronRight style={{ width: '20px', height: '20px', color: '#94a3b8' }} />
+                      <ChevronRight className="w-5 h-5 text-slate-400" />
                     ) : (
-                      <div style={{ padding: '8px', color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>END</div>
+                      <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 bg-slate-100 rounded-lg">END</div>
                     )}
                   </div>
                 ))}
@@ -297,18 +332,18 @@ export default function WorkflowDetailPage() {
 
           {/* Rules Details */}
           {workflow.steps.some(s => s.rules && s.rules.length > 0) && (
-            <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px', marginTop: '24px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#0f172a', marginBottom: '16px' }}>Rules</h3>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 mt-6 shadow-sm">
+              <h3 className="text-lg font-semibold text-slate-900 mb-4">Rules</h3>
               {workflow.steps.filter(s => s.rules && s.rules.length > 0).map(step => (
-                <div key={step.id} style={{ marginBottom: '16px' }}>
-                  <div style={{ fontSize: '14px', fontWeight: '500', color: '#0f172a', marginBottom: '8px' }}>Step: {step.name}</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '16px' }}>
+                <div key={step.id} className="mb-6 last:mb-0">
+                  <div className="font-medium text-slate-800 mb-3">Step: {step.name}</div>
+                  <div className="space-y-2 pl-4">
                     {step.rules?.map(rule => (
-                      <div key={rule.id} style={{ padding: '12px', backgroundColor: '#f8fafc', borderRadius: '8px', fontSize: '13px' }}>
-                        <span style={{ color: '#64748b' }}>Priority {rule.priority}:</span>{' '}
-                        <code style={{ backgroundColor: '#e2e8f0', padding: '2px 6px', borderRadius: '4px', fontSize: '12px' }}>{rule.condition}</code>
-                        {' → '}
-                        <span style={{ color: '#0f172a' }}>
+                      <div key={rule.id} className="p-3 bg-slate-50 rounded-lg text-sm">
+                        <span className="text-slate-500 mr-2">Priority {rule.priority}:</span>
+                        <code className="px-1.5 py-0.5 bg-slate-200 rounded text-xs">{rule.condition}</code>
+                        <span className="text-slate-500 mx-2">→</span>
+                        <span className="text-slate-700">
                           {rule.nextStepId ? getStepById(rule.nextStepId)?.name || 'Next Step' : 'Terminate'}
                         </span>
                       </div>
@@ -323,65 +358,81 @@ export default function WorkflowDetailPage() {
 
       {/* Execute Modal */}
       <Modal isOpen={showExecuteModal} onClose={() => setShowExecuteModal(false)} title={`Execute: ${workflow.name}`} size="md">
-        <div style={{ padding: '24px' }}>
-          <p style={{ color: '#64748b', marginBottom: '16px' }}>
+        <div className="p-6">
+          <p className="text-slate-500 mb-6">
             Enter the input data for this workflow execution:
           </p>
           {workflow.inputSchema && workflow.inputSchema.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="space-y-5">
               {workflow.inputSchema.map((field, idx) => (
                 <div key={idx}>
-                  <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#0f172a', marginBottom: '6px' }}>
-                    {field.name}
-                    {field.required && <span style={{ color: '#ef4444' }}> *</span>}
-                    <span style={{ fontWeight: 400, color: '#64748b', marginLeft: '8px' }}>({field.type})</span>
+                  <label className="input-label">
+                    {field.description || field.name}
+                    {field.required && <span className="text-red-500 ml-1">*</span>}
+                    <span className="font-normal text-slate-400 ml-2">({field.type})</span>
                   </label>
                   {field.type === 'boolean' ? (
                     <input
                       type="checkbox"
+                      checked={!!executionData[field.name]}
                       onChange={(e) => setExecutionData({ ...executionData, [field.name]: e.target.checked })}
-                      style={{ width: '18px', height: '18px' }}
+                      className="w-5 h-5 rounded border-slate-300"
                     />
                   ) : field.type === 'enum' && field.allowed_values ? (
                     <select
+                      value={(executionData[field.name] as string) || ''}
                       onChange={(e) => setExecutionData({ ...executionData, [field.name]: e.target.value })}
-                      style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                      className="input-modern"
                     >
-                      <option value="">Select {field.name}</option>
+                      <option value="">Select {field.description || field.name}</option>
                       {field.allowed_values.map(v => (
                         <option key={v} value={v}>{v}</option>
                       ))}
                     </select>
                   ) : (
                     <input
-                      type={field.type === 'number' ? 'number' : 'text'}
+                      type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                      value={(executionData[field.name] as string | number) || ''}
                       onChange={(e) => setExecutionData({ ...executionData, [field.name]: field.type === 'number' ? Number(e.target.value) : e.target.value })}
-                      placeholder={field.description || `Enter ${field.name}`}
-                      style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0' }}
+                      placeholder={field.default_value || `Enter ${field.description || field.name}`}
+                      className="input-modern"
                     />
+                  )}
+                  {field.default_value && (
+                    <p className="text-sm text-slate-400 mt-1.5">Example: {field.default_value}</p>
                   )}
                 </div>
               ))}
             </div>
           ) : (
-            <div style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+            <div className="py-8 text-center text-slate-500">
               This workflow does not require any input data.
             </div>
           )}
           
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
+          <div className="flex gap-3 justify-end mt-6 pt-4 border-t border-slate-200">
             <button
               onClick={() => setShowExecuteModal(false)}
-              style={{ padding: '10px 20px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: 'white', color: '#64748b', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+              className="btn-secondary"
             >
               Cancel
             </button>
             <button
               onClick={handleExecute}
-              disabled={executing}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#4f46e5', color: 'white', cursor: executing ? 'not-allowed' : 'pointer', fontSize: '14px', fontWeight: 500, opacity: executing ? 0.7 : 1 }}
+              disabled={executing || (workflow.inputSchema?.some(f => f.required && !executionData[f.name]))}
+              className="btn-primary"
             >
-              {executing ? 'Executing...' : 'Execute Workflow'}
+              {executing ? (
+                <>
+                  <div className="spinner spinner-sm mr-2"></div>
+                  Executing...
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 mr-2" />
+                  Execute Workflow
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -389,28 +440,38 @@ export default function WorkflowDetailPage() {
 
       {/* Delete Confirmation Modal */}
       <Modal isOpen={showDeleteConfirm} onClose={() => setShowDeleteConfirm(false)} title="Delete Workflow" size="sm">
-        <div style={{ padding: '24px' }}>
-          <p style={{ color: '#64748b', marginBottom: '24px' }}>
-            Are you sure you want to delete <strong>{workflow.name}</strong>? This action cannot be undone.
+        <div className="p-6">
+          <p className="text-slate-500 mb-6">
+            Are you sure you want to delete <strong className="text-slate-900">{workflow.name}</strong>? This action cannot be undone.
           </p>
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+          <div className="flex gap-3 justify-end">
             <button
               onClick={() => setShowDeleteConfirm(false)}
-              style={{ padding: '10px 20px', borderRadius: '8px', border: '1px solid #e2e8f0', backgroundColor: 'white', color: '#64748b', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+              className="btn-secondary"
+              disabled={deleting}
             >
               Cancel
             </button>
             <button
               onClick={handleDelete}
-              style={{ padding: '10px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#ef4444', color: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 500 }}
+              disabled={deleting}
+              className="btn-danger"
             >
-              Delete
+              {deleting ? (
+                <>
+                  <div className="spinner spinner-sm mr-2"></div>
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete
+                </>
+              )}
             </button>
           </div>
         </div>
       </Modal>
-
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

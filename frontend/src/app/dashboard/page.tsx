@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Zap, Workflow, Play, BarChart3, Settings, LogOut, User, Plus, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { Zap, Workflow, Play, BarChart3, LogOut, User, Plus, Clock, CheckCircle, XCircle, AlertCircle, ArrowRight, HelpCircle, BookOpen, Rocket, Sparkles, X } from 'lucide-react';
 import api from '@/lib/axios';
 import { WorkflowBuilder } from '@/components/workflow-builder';
 import { useToast } from '@/providers/toast-provider';
@@ -44,10 +44,10 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [runningWorkflowId, setRunningWorkflowId] = useState<string | null>(null);
   const [showWorkflowBuilder, setShowWorkflowBuilder] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const { success, error: showError } = useToast();
-  const [currentUser, setCurrentUser] = useState<{ name: string; email: string } | null>(null);
+  const [currentUser, setCurrentUser] = useState<{ name: string; email: string; role?: string } | null>(null);
 
-  // Fetch user data
   useEffect(() => {
     const fetchUser = async () => {
       try {
@@ -55,10 +55,12 @@ export default function DashboardPage() {
         const storedUser = localStorage.getItem('user');
         if (storedUser) {
           const user = JSON.parse(storedUser);
-          setCurrentUser({ name: user.name, email: user.email });
+          console.log('[RoleCheck] stored user:', user);
+          console.log('[RoleCheck] current role:', user.role);
+          setCurrentUser({ name: user.name, email: user.email, role: user.role });
         } else if (token) {
           const response = await api.get('/auth/me');
-          setCurrentUser({ name: response.data.data.name, email: response.data.data.email });
+          setCurrentUser({ name: response.data.data.name, email: response.data.data.email, role: response.data.data.role });
         }
       } catch (err) {
         console.error('Failed to fetch user:', err);
@@ -67,7 +69,6 @@ export default function DashboardPage() {
     fetchUser();
   }, []);
 
-  // Fetch data from API - separate effect for initial load
   useEffect(() => {
     let isMounted = true;
     
@@ -84,7 +85,6 @@ export default function DashboardPage() {
           
           let workflowData: any[] = [];
           
-          // Handle response: { success, data: { workflows: [...] } }
           if (response.data?.data?.workflows) {
             workflowData = response.data.data.workflows;
           } else if (Array.isArray(response.data)) {
@@ -167,7 +167,6 @@ export default function DashboardPage() {
     };
   }, [activeTab]);
 
-  // Refresh data after workflow creation
   const refreshData = () => {
     setActiveTab('workflows');
   };
@@ -240,29 +239,29 @@ export default function DashboardPage() {
   };
 
   const stats = [
-    { label: 'Total Workflows', value: workflows.length, icon: Workflow, color: '#3b82f6' },
-    { label: 'Active Executions', value: executions.filter(e => e.status === 'running' || e.status === 'pending' || e.status === 'in_progress').length, icon: Play, color: '#22c55e' },
-    { label: 'Total Runs', value: workflows.reduce((sum, w) => sum + w.runs, 0), icon: Zap, color: '#a855f7' },
-    { label: 'Success Rate', value: executions.length > 0 ? ((executions.filter(e => e.status === 'completed').length / executions.length) * 100).toFixed(1) + '%' : 'N/A', icon: BarChart3, color: '#f97316' },
+    { label: 'Total Workflows', value: workflows.length, icon: Workflow, color: 'from-blue-500 to-blue-600', bg: 'bg-blue-50' },
+    { label: 'Active Runs', value: executions.filter(e => e.status === 'running' || e.status === 'pending' || e.status === 'in_progress').length, icon: Play, color: 'from-green-500 to-green-600', bg: 'bg-green-50' },
+    { label: 'Total Executions', value: executions.length, icon: Zap, color: 'from-violet-500 to-violet-600', bg: 'bg-violet-50' },
+    { label: 'Success Rate', value: executions.length > 0 ? ((executions.filter(e => e.status === 'completed').length / executions.length) * 100).toFixed(0) + '%' : 'N/A', icon: BarChart3, color: 'from-amber-500 to-amber-600', bg: 'bg-amber-50' },
   ];
 
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'completed':
-        return <CheckCircle style={{ width: '16px', height: '16px', color: '#22c55e' }} />;
+        return <CheckCircle className="w-4 h-4 text-green-500" />;
       case 'failed':
-        return <XCircle style={{ width: '16px', height: '16px', color: '#ef4444' }} />;
+        return <XCircle className="w-4 h-4 text-red-500" />;
       case 'running':
       case 'in_progress':
-        return <Clock style={{ width: '16px', height: '16px', color: '#f59e0b' }} />;
+        return <Clock className="w-4 h-4 text-amber-500" />;
       case 'pending':
       case 'waiting':
       case 'waiting_approval':
-        return <Clock style={{ width: '16px', height: '16px', color: '#3b82f6' }} />;
+        return <Clock className="w-4 h-4 text-blue-500" />;
       case 'canceled':
-        return <XCircle style={{ width: '16px', height: '16px', color: '#64748b' }} />;
+        return <XCircle className="w-4 h-4 text-slate-400" />;
       default:
-        return <AlertCircle style={{ width: '16px', height: '16px', color: '#64748b' }} />;
+        return <AlertCircle className="w-4 h-4 text-slate-400" />;
     }
   };
 
@@ -270,176 +269,212 @@ export default function DashboardPage() {
     switch (status) {
       case 'completed':
       case 'Active':
-        return { bg: '#dcfce7', color: '#166534' };
+        return 'bg-green-100 text-green-700';
       case 'failed':
-        return { bg: '#fee2e2', color: '#991b1b' };
+        return 'bg-red-100 text-red-700';
       case 'running':
       case 'in_progress':
-        return { bg: '#fef3c7', color: '#92400e' };
+        return 'bg-amber-100 text-amber-700';
       case 'pending':
       case 'waiting':
       case 'waiting_approval':
-        return { bg: '#dbeafe', color: '#1e40af' };
+        return 'bg-blue-100 text-blue-700';
       case 'canceled':
-        return { bg: '#f1f5f9', color: '#475569' };
+        return 'bg-slate-100 text-slate-600';
       default:
-        return { bg: '#f1f5f9', color: '#475569' };
+        return 'bg-slate-100 text-slate-600';
     }
   };
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }}>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
       {/* Header */}
-      <header style={{ backgroundColor: 'white', borderBottom: '1px solid #e2e8f0', padding: '16px 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '40px', height: '40px', backgroundColor: '#4f46e5', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Zap style={{ width: '24px', height: '24px', color: 'white' }} />
+      <header className="bg-white/80 backdrop-blur-md border-b border-slate-200/50 sticky top-0 z-50">
+        <div className="px-6 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl flex items-center justify-center shadow-lg shadow-slate-900/20">
+              <Zap className="w-5 h-5 text-white" />
             </div>
-            <span style={{ fontSize: '20px', fontWeight: 'bold', color: '#0f172a' }}>FlowForge</span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight">FlowForge</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b' }}>
-              <User style={{ width: '20px', height: '20px' }} />
-              <span style={{ fontWeight: 500 }}>{currentUser?.name || 'User'}</span>
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => setShowHelp(true)}
+              className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all"
+            >
+              <HelpCircle className="w-4 h-4" />
+              <span>Help</span>
+            </button>
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-full">
+              <div className="w-7 h-7 bg-gradient-to-br from-slate-700 to-slate-800 rounded-full flex items-center justify-center">
+                <User className="w-4 h-4 text-white" />
+              </div>
+              <span className="text-sm font-medium text-slate-700">{currentUser?.name || 'User'}</span>
             </div>
-            <Link href="/login" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', textDecoration: 'none' }}>
-              <LogOut style={{ width: '20px', height: '20px' }} />
+            <Link href="/login" className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-all">
+              <LogOut className="w-4 h-4" />
               <span>Logout</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <div style={{ display: 'flex' }}>
+      <div className="flex">
         {/* Sidebar */}
-        <aside style={{ width: '256px', backgroundColor: 'white', borderRight: '1px solid #e2e8f0', minHeight: '100vh', padding: '16px' }}>
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <button onClick={() => setActiveTab('workflows')} style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              backgroundColor: activeTab === 'workflows' ? '#eef2ff' : 'transparent',
-              color: activeTab === 'workflows' ? '#4f46e5' : '#64748b',
-              borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: 'left'
-            }}>
-              <Workflow style={{ width: '20px', height: '20px' }} />
+        <aside className="w-60 bg-white border-r border-slate-200/50 min-h-[calc(100vh-65px)] p-4">
+          <nav className="space-y-1.5">
+            <button onClick={() => setActiveTab('workflows')} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              activeTab === 'workflows' 
+                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20' 
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}>
+              <Workflow className="w-5 h-5" />
               <span>Workflows</span>
             </button>
-            <button onClick={() => setActiveTab('executions')} style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              backgroundColor: activeTab === 'executions' ? '#eef2ff' : 'transparent',
-              color: activeTab === 'executions' ? '#4f46e5' : '#64748b',
-              borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: 'left'
-            }}>
-              <Play style={{ width: '20px', height: '20px' }} />
+            <button onClick={() => setActiveTab('executions')} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              activeTab === 'executions' 
+                ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20' 
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}>
+              <Play className="w-5 h-5" />
               <span>Executions</span>
             </button>
-            <button onClick={() => setActiveTab('analytics')} style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              backgroundColor: activeTab === 'analytics' ? '#eef2ff' : 'transparent',
-              color: activeTab === 'analytics' ? '#4f46e5' : '#64748b',
-              borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: 'left'
-            }}>
-              <BarChart3 style={{ width: '20px', height: '20px' }} />
-              <span>Analytics</span>
-            </button>
-            <button onClick={() => setActiveTab('settings')} style={{
-              display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
-              backgroundColor: activeTab === 'settings' ? '#eef2ff' : 'transparent',
-              color: activeTab === 'settings' ? '#4f46e5' : '#64748b',
-              borderRadius: '8px', fontWeight: 500, border: 'none', cursor: 'pointer', textAlign: 'left'
-            }}>
-              <Settings style={{ width: '20px', height: '20px' }} />
-              <span>Settings</span>
+            <button onClick={() => router.push('/audit')} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all">
+              <BarChart3 className="w-5 h-5" />
+              <span>Audit Logs</span>
             </button>
           </nav>
         </aside>
 
         {/* Main Content */}
-        <main style={{ flex: 1, padding: '32px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#0f172a' }}>
-              {activeTab === 'workflows' && 'Workflows'}
-              {activeTab === 'executions' && 'Executions'}
-              {activeTab === 'analytics' && 'Analytics'}
-              {activeTab === 'settings' && 'Settings'}
-            </h1>
-            {activeTab === 'workflows' && (
-              <button onClick={() => setShowWorkflowBuilder(true)} style={{
-                display: 'flex', alignItems: 'center', gap: '8px',
-                backgroundColor: '#4f46e5', color: 'white', padding: '10px 20px',
-                borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: 500
-              }}>
-                <Plus style={{ width: '20px', height: '20px' }} />
+        <main className="flex-1 p-8">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            {stats.map((stat, index) => (
+              <div key={index} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center`}>
+                    <stat.icon className={`w-6 h-6 bg-gradient-to-br ${stat.color} text-white`} />
+                  </div>
+                  <div>
+                    <p className="text-sm text-slate-500 font-medium">{stat.label}</p>
+                    <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">
+                {activeTab === 'workflows' && 'Workflows'}
+                {activeTab === 'executions' && 'Executions'}
+              </h1>
+              <p className="text-slate-500 mt-1">
+                {activeTab === 'workflows' ? 'Manage and run your automation workflows' : 'Track and monitor workflow executions'}
+              </p>
+            </div>
+            {activeTab === 'workflows' && currentUser?.role !== 'admin' && (
+              <button onClick={() => setShowWorkflowBuilder(true)} className="btn-primary gap-2">
+                <Plus className="w-5 h-5" />
                 Create Workflow
               </button>
+            )}
+            {activeTab === 'workflows' && currentUser?.role === 'admin' && (
+              <div className="text-sm text-slate-400 italic">
+                Admins are restricted to approval and oversight actions.
+              </div>
             )}
           </div>
 
           {/* Error Message */}
           {error && (
-            <div style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '12px 16px', borderRadius: '8px', marginBottom: '24px' }}>
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3.5 rounded-xl mb-6 flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
               {error}
             </div>
           )}
 
           {/* Loading */}
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '48px' }}>
-              <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#4f46e5', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto' }}></div>
-              <p style={{ color: '#64748b', marginTop: '16px' }}>Loading...</p>
+            <div className="flex flex-col items-center justify-center py-20">
+              <div className="spinner spinner-lg text-primary mb-4"></div>
+              <p className="text-slate-500 font-medium">Loading...</p>
             </div>
           ) : activeTab === 'workflows' ? (
             /* Workflows Table */
             workflows.length === 0 ? (
-              <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '48px', textAlign: 'center' }}>
-                <Workflow style={{ width: '48px', height: '48px', color: '#94a3b8', margin: '0 auto 16px' }} />
-                <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>No workflows found</h3>
-                <p style={{ color: '#64748b', marginBottom: '24px' }}>Create your first workflow to get started</p>
-                <button onClick={() => setShowWorkflowBuilder(true)} style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '8px',
-                  backgroundColor: '#4f46e5', color: 'white', padding: '10px 20px',
-                  borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: 500
-                }}>
-                  <Plus style={{ width: '20px', height: '20px' }} />
-                  Create Workflow
-                </button>
+              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center shadow-sm">
+                <div className="w-24 h-24 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                  <Rocket className="w-12 h-12 text-blue-500" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-3">Welcome to FlowForge!</h3>
+                <p className="text-slate-500 mb-2 max-w-md mx-auto">
+                  Create your first workflow to automate your business processes. 
+                  Workflows help you streamline approvals, notifications, and tasks.
+                </p>
+                <p className="text-sm text-slate-400 mb-6">
+                  Tip: Try the pre-built "Expense Approval" workflow to see how it works!
+                </p>
+                <div className="flex gap-3 justify-center">
+                  {currentUser?.role !== 'admin' ? (
+                    <button onClick={() => setShowWorkflowBuilder(true)} className="btn-primary gap-2">
+                      <Plus className="w-5 h-5" />
+                      Create Workflow
+                    </button>
+                  ) : (
+                    <button onClick={() => setShowHelp(true)} className="btn-secondary gap-2">
+                      <BookOpen className="w-4 h-4" />
+                      Learn More
+                    </button>
+                  )}
+                  {currentUser?.role !== 'admin' && (
+                    <button onClick={() => setShowHelp(true)} className="btn-secondary gap-2">
+                      <BookOpen className="w-4 h-4" />
+                      Learn More
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
-              <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <table className="table-modern">
                   <thead>
-                    <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Name</th>
-                      <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Status</th>
-                      <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Runs</th>
-                      <th style={{ textAlign: 'right', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Actions</th>
+                    <tr>
+                      <th>Name</th>
+                      <th>Status</th>
+                      <th>Runs</th>
+                      <th className="text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {workflows.map((workflow) => (
-                      <tr key={workflow.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                        <td style={{ padding: '16px 24px', fontWeight: 500, color: '#0f172a' }}>{workflow.name}</td>
-                        <td style={{ padding: '16px 24px' }}>
-                          <span style={{
-                            padding: '4px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500,
-                            backgroundColor: getStatusColor(workflow.status).bg, color: getStatusColor(workflow.status).color
-                          }}>
+                      <tr key={workflow.id} className="group">
+                        <td className="font-medium text-slate-900">{workflow.name}</td>
+                        <td>
+                          <span className={`badge-modern ${getStatusColor(workflow.status)}`}>
                             {workflow.status}
                           </span>
                         </td>
-                        <td style={{ padding: '16px 24px', color: '#64748b' }}>{workflow.runs}</td>
-                        <td style={{ padding: '16px 24px', textAlign: 'right' }}>
+                        <td className="text-slate-500">{workflow.runs}</td>
+                        <td className="text-right">
                           <button 
-                            onClick={() => handleRunWorkflow(workflow.id)} 
+                            onClick={() => handleRunWorkflow(workflow.id)}
                             disabled={runningWorkflowId === workflow.id}
-                            style={{
-                              backgroundColor: runningWorkflowId === workflow.id ? '#a5a5a5' : '#4f46e5', 
-                              color: 'white', padding: '8px 16px', borderRadius: '6px',
-                              border: 'none', cursor: runningWorkflowId === workflow.id ? 'not-allowed' : 'pointer', 
-                              fontSize: '14px', fontWeight: 500
-                            }}
+                            className="btn-primary py-2 px-4 text-sm"
                           >
-                            {runningWorkflowId === workflow.id ? 'Running...' : 'Run'}
+                            {runningWorkflowId === workflow.id ? (
+                              <>
+                                <div className="spinner spinner-sm mr-2"></div>
+                                Running...
+                              </>
+                            ) : (
+                              <>
+                                <Play className="w-4 h-4 mr-1.5" />
+                                Run
+                              </>
+                            )}
                           </button>
                         </td>
                       </tr>
@@ -450,82 +485,170 @@ export default function DashboardPage() {
             )
           ) : activeTab === 'executions' ? (
             /* Executions Table */
-            <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <table className="table-modern">
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                    <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Workflow</th>
-                    <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Status</th>
-                    <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Started</th>
-                    <th style={{ textAlign: 'left', padding: '16px 24px', color: '#64748b', fontWeight: 500, fontSize: '14px' }}>Duration</th>
+                  <tr>
+                    <th>Workflow</th>
+                    <th>Status</th>
+                    <th>Started</th>
+                    <th>Duration</th>
                   </tr>
                 </thead>
                 <tbody>
                   {executions.length === 0 ? (
                     <tr>
-                      <td colSpan={4} style={{ padding: '48px', textAlign: 'center', color: '#64748b' }}>
+                      <td colSpan={4} className="py-16 text-center text-slate-500">
                         No executions yet. Run a workflow to see execution history.
                       </td>
                     </tr>
                   ) : (
                     executions.map((execution) => (
                       <tr 
-                        key={execution.id} 
-                        style={{ borderBottom: '1px solid #e2e8f0', cursor: 'pointer' }}
-                        className="hover:bg-slate-50"
+                        key={execution.id}
+                        className="cursor-pointer group"
                         onClick={() => router.push(`/execution/${execution.id}`)}
                       >
-                        <td style={{ padding: '16px 24px', fontWeight: 500, color: '#0f172a' }}>{execution.workflowName}</td>
-                        <td style={{ padding: '16px 24px' }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <td className="font-medium text-slate-900">{execution.workflowName}</td>
+                        <td>
+                          <span className="flex items-center gap-2">
                             {getStatusIcon(execution.status)}
-                            <span style={{
-                              padding: '4px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 500,
-                              backgroundColor: getStatusColor(execution.status).bg, color: getStatusColor(execution.status).color
-                            }}>
+                            <span className={`badge-modern ${getStatusColor(execution.status)}`}>
                               {execution.status}
                             </span>
                           </span>
                         </td>
-                        <td style={{ padding: '16px 24px', color: '#64748b' }}>{execution.startedAt}</td>
-                        <td style={{ padding: '16px 24px', color: '#64748b' }}>{execution.duration}</td>
+                        <td className="text-slate-500">{execution.startedAt}</td>
+                        <td className="text-slate-500">{execution.duration}</td>
                       </tr>
                     ))
                   )}
                 </tbody>
               </table>
             </div>
-          ) : activeTab === 'analytics' ? (
-            /* Analytics */
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '24px' }}>
-              {stats.map((stat, index) => (
-                <div key={index} style={{ backgroundColor: 'white', borderRadius: '12px', padding: '24px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                    <div style={{ width: '48px', height: '48px', backgroundColor: stat.color, borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <stat.icon style={{ width: '24px', height: '24px', color: 'white' }} />
-                    </div>
-                  </div>
-                  <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#0f172a', marginBottom: '4px' }}>{stat.value}</div>
-                  <div style={{ fontSize: '14px', color: '#64748b' }}>{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            /* Settings */
-            <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '24px', border: '1px solid #e2e8f0' }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '16px' }}>Settings</h3>
-              <p style={{ color: '#64748b' }}>Settings panel - coming soon!</p>
-            </div>
-          )}
+          ) : null}
         </main>
       </div>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       
       <WorkflowBuilder
         isOpen={showWorkflowBuilder}
         onClose={() => setShowWorkflowBuilder(false)}
         onSuccess={handleWorkflowBuilderSuccess}
       />
+
+      {/* Help Modal */}
+      {showHelp && (
+        <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowHelp(false)} />
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] overflow-hidden animate-scale-in">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <HelpCircle className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-900">Getting Started with FlowForge</h2>
+                    <p className="text-sm text-slate-500">Learn how to automate your workflows</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowHelp(false)} className="p-2 hover:bg-slate-100 rounded-xl transition-colors">
+                  <XCircle className="w-5 h-5 text-slate-500" />
+                </button>
+              </div>
+              <div className="p-6 overflow-y-auto max-h-[calc(80vh-80px)]">
+                <div className="space-y-6">
+                  {/* What is FlowForge */}
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <Sparkles className="w-5 h-5 text-indigo-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 mb-1">What is FlowForge?</h3>
+                      <p className="text-slate-600">
+                        FlowForge is a workflow automation platform that helps you create, manage, and track automated business processes. 
+                        Build workflows with steps like approvals, notifications, and tasks.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Creating a Workflow */}
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <Plus className="w-5 h-5 text-green-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 mb-1">Creating a Workflow</h3>
+                      <p className="text-slate-600 mb-2">
+                        Click "Create Workflow" to build a new automation. Give it a name, add input fields for data collection, 
+                        and define steps that execute in order.
+                      </p>
+                      <ul className="text-sm text-slate-500 space-y-1">
+                        <li>• <strong>Task Steps:</strong> Execute custom logic or actions</li>
+                        <li>• <strong>Approval Steps:</strong> Require manual approval before continuing</li>
+                        <li>• <strong>Notification Steps:</strong> Send emails or alerts</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Input Fields */}
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <BookOpen className="w-5 h-5 text-amber-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 mb-1">Input Fields</h3>
+                      <p className="text-slate-600">
+                        Define input fields to collect data when running a workflow. You can set field types like text, number, 
+                        yes/no, or dropdown selections. Mark fields as required to ensure data is provided.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Running Workflows */}
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <Play className="w-5 h-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 mb-1">Running a Workflow</h3>
+                      <p className="text-slate-600">
+                        Click "Run" on any workflow to execute it. If the workflow has required input fields, you'll be 
+                        redirected to provide the data. Watch execution progress in real-time!
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Demo Workflows */}
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 bg-violet-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                      <Zap className="w-5 h-5 text-violet-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900 mb-1">Try the Demo Workflows</h3>
+                      <p className="text-slate-600 mb-2">
+                        FlowForge comes with pre-built example workflows you can try:
+                      </p>
+                      <ul className="text-sm text-slate-500 space-y-1">
+                        <li>• <strong>Expense Approval:</strong> Multi-level approval based on amount</li>
+                        <li>• <strong>Leave Request:</strong> Employee leave management workflow</li>
+                      </ul>
+                      <p className="text-sm text-slate-400 mt-2">
+                        Simply click "Run" on any example workflow to see how it works!
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="px-6 py-4 border-t border-slate-200 bg-slate-50">
+                <button onClick={() => setShowHelp(false)} className="btn-primary w-full">
+                  Got it, let's go!
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

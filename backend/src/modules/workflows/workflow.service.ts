@@ -2,6 +2,7 @@ import { WorkflowRepository } from './workflow.repository';
 import { NotFoundError, ValidationError } from '../../utils/app-error';
 import { Workflow } from '@prisma/client';
 import { InputSchema } from '../../types/workflow.types';
+import prisma from '../../config/db';
 
 export class WorkflowService {
   private workflowRepository: WorkflowRepository;
@@ -34,6 +35,11 @@ export class WorkflowService {
       stepType: string;
       order: number;
       config?: Record<string, any>;
+      rules?: Array<{
+        condition: string;
+        nextStepId: string | null;
+        priority: number;
+      }>;
     }>;
   }) {
     console.log('[WorkflowService] Creating workflow with data:', JSON.stringify(data, null, 2));
@@ -99,13 +105,30 @@ export class WorkflowService {
           }
           
           try {
-            await stepRepository.create({
+            const createdStep = await stepRepository.create({
               workflowId: workflow.id,
               name: stepData.name.trim(),
               stepType: stepData.stepType as any,
               order: stepData.order,
               config: stepData.config || {},
             });
+            
+            // Create rules for this step if provided
+            if (stepData.rules && stepData.rules.length > 0) {
+              console.log('[WorkflowService] Creating', stepData.rules.length, 'rules for step:', stepData.name);
+              const { RuleRepository } = await import('../rules/rule.repository');
+              const ruleRepository = new RuleRepository();
+              
+              for (const ruleData of stepData.rules) {
+                console.log('[WorkflowService] Creating rule:', ruleData.condition, '-> nextStepId:', ruleData.nextStepId);
+                await ruleRepository.create({
+                  stepId: createdStep.id,
+                  condition: ruleData.condition,
+                  nextStepId: ruleData.nextStepId || undefined,
+                  priority: ruleData.priority || 0,
+                });
+              }
+            }
           } catch (stepError: any) {
             console.error('[WorkflowService] Error creating step:', stepError.message);
             console.error('[WorkflowService] Step error stack:', stepError.stack);
@@ -226,12 +249,39 @@ export class WorkflowService {
     return this.findById(id);
   }
 
-  async delete(id: string) {
+  async delete(id: string, userRole?: string) {
+    console.log('[WorkflowService] delete started for workflow:', id, 'userRole:', userRole);
     const workflow = await this.workflowRepository.findById(id);
     if (!workflow) {
+      console.log('[WorkflowService] workflow not found:', id);
       throw new NotFoundError('Workflow not found');
     }
+    
+    console.log('[WorkflowService] workflow found, name:', workflow.name);
+    
+    // Check if user is admin
+    if (userRole !== 'admin') {
+      console.log('[WorkflowService] delete blocked - not admin, userRole:', userRole);
+      throw new ValidationError('Only admins can delete workflows');
+    }
+    
+    console.log('[WorkflowService] admin check passed');
+    
+    // Check if there are executions for this workflow
+    const executionCount = await prisma.execution.count({
+      where: { workflowId: id },
+    });
+    
+    console.log('[WorkflowService] execution count:', executionCount);
+    
+    if (executionCount > 0) {
+      console.log('[WorkflowService] delete blocked because executions exist, count:', executionCount);
+      throw new ValidationError('Cannot delete workflow because execution history exists. Archive or deactivate it instead.');
+    }
+    
+    console.log('[WorkflowService] about to delete workflow from DB');
     await this.workflowRepository.delete(id);
+    console.log('[WorkflowService] delete completed successfully');
   }
 
   private validateInputSchema(schema: InputSchema) {

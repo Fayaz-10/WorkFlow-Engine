@@ -136,6 +136,9 @@ export class ExecutionService {
       let stepExecutionData = { ...data };
       let lastExecutedStepName: string | null = null;
 
+      console.log('[ExecutionService] Starting execution with data:', JSON.stringify(stepExecutionData));
+      console.log('[ExecutionService] First step ID:', currentStepId);
+
       if (!currentStepId) {
         console.log('[ExecutionService] No steps to execute - workflow has no steps');
         await this.executionRepository.addLog(execution.id, {
@@ -205,26 +208,36 @@ export class ExecutionService {
               stepOutput = { result: `Task "${step.name}" executed successfully`, timestamp: new Date().toISOString() };
               break;
             case 'approval':
-              // For approval steps, mark as waiting (would require manual approval in real scenario)
+              // For approval steps, mark as waiting - STOP execution here
               stepOutput = { result: 'Approval required', timestamp: new Date().toISOString() };
-              await this.executionRepository.update(execution.id, { status: 'waiting_approval' });
+              await this.executionRepository.update(execution.id, { 
+                status: 'waiting_approval',
+                currentStepId: step.id 
+              });
+              await this.executionRepository.updateStep(executionStep.id, {
+                status: 'running',
+                startedAt: new Date(),
+                output: stepOutput,
+              });
               await this.executionRepository.addLog(execution.id, {
                 stepId: step.id,
                 stepName: step.name,
                 eventType: APP_CONSTANTS.AUDIT_EVENTS.APPROVAL_WAITING,
-                message: `Step "${step.name}" requires approval`,
+                message: `Step "${step.name}" requires approval - execution paused`,
                 status: 'warning',
               });
-              // In a real implementation, we'd wait here for approval
-              // For now, we'll mark it as completed
-              break;
+              
+              console.log('[ExecutionService] Approval step reached - execution paused at step:', step.name);
+              
+              // Return the execution in waiting_approval status - DO NOT CONTINUE
+              return this.findById(execution.id);
             case 'notification':
               // Execute notification step
               stepOutput = { result: `Notification sent for "${step.name}"`, timestamp: new Date().toISOString() };
               break;
           }
 
-          // Update step to completed
+          // Update task/notification step to completed
           await this.executionRepository.updateStep(executionStep.id, {
             status: 'completed',
             output: stepOutput,
@@ -254,8 +267,13 @@ export class ExecutionService {
           // Determine next step using rules
           const rules = step.rules || [];
           
+          console.log('[ExecutionService] Step:', step.name, 'Step type:', step.stepType);
+          console.log('[ExecutionService] Current data for evaluation:', JSON.stringify(stepExecutionData));
+          console.log('[ExecutionService] Rules found:', rules.length);
+          
           if (rules.length > 0) {
             console.log('[ExecutionService] Evaluating', rules.length, 'rules for step:', step.name);
+            console.log('[ExecutionService] Rules:', JSON.stringify(rules.map(r => ({ condition: r.condition, nextStepId: r.nextStepId, priority: r.priority }))));
             
             // Log the rules being evaluated
             await this.executionRepository.addLog(execution.id, {

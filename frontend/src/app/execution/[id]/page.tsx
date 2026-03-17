@@ -29,16 +29,14 @@ import useApiError from '@/hooks/use-api-error';
 import { useToast } from '@/providers/toast-provider';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Badge } from '@/components/ui/badge';
-import { Timeline, ExecutionFlow } from '@/components/ui/timeline';
-import { Loading } from '@/components/ui/loading';
 
-const statusConfig: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-  pending: { label: 'Pending', color: '#3b82f6', bg: '#dbeafe', icon: 'clock' },
-  in_progress: { label: 'In Progress', color: '#f59e0b', bg: '#fef3c7', icon: 'play' },
-  waiting_approval: { label: 'Waiting Approval', color: '#8b5cf6', bg: '#ede9fe', icon: 'alert' },
-  completed: { label: 'Completed', color: '#22c55e', bg: '#dcfce7', icon: 'check' },
-  failed: { label: 'Failed', color: '#ef4444', bg: '#fee2e2', icon: 'x' },
-  canceled: { label: 'Canceled', color: '#64748b', bg: '#f1f5f9', icon: 'pause' },
+const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
+  pending: { label: 'Pending', color: '#3b82f6', bg: '#dbeafe' },
+  in_progress: { label: 'In Progress', color: '#f59e0b', bg: '#fef3c7' },
+  waiting_approval: { label: 'Waiting Approval', color: '#8b5cf6', bg: '#ede9fe' },
+  completed: { label: 'Completed', color: '#22c55e', bg: '#dcfce7' },
+  failed: { label: 'Failed', color: '#ef4444', bg: '#fee2e2' },
+  canceled: { label: 'Canceled', color: '#64748b', bg: '#f1f5f9' },
 };
 
 const eventTypeLabels: Record<string, string> = {
@@ -71,6 +69,25 @@ export default function ExecutionDetailsPage() {
   const [activeTab, setActiveTab] = useState<'details' | 'steps' | 'logs' | 'input' | 'output'>('details');
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [showRejectConfirm, setShowRejectConfirm] = useState(false);
+  const [currentUserRole, setCurrentUserRole] = useState<string>('user');
+
+  useEffect(() => {
+    const userStr = localStorage.getItem('user');
+    console.log('[Approval RoleCheck] userStr from localStorage:', userStr);
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        console.log('[Approval RoleCheck] parsed user:', user);
+        console.log('[Approval RoleCheck] current role:', user.role);
+        setCurrentUserRole(user.role || 'user');
+      } catch {
+        console.log('[Approval RoleCheck] error parsing user');
+        setCurrentUserRole('user');
+      }
+    } else {
+      console.log('[Approval RoleCheck] no user in localStorage');
+    }
+  }, []);
 
   useEffect(() => {
     fetchExecution();
@@ -207,10 +224,10 @@ export default function ExecutionDetailsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600">Loading execution details...</p>
+          <div className="spinner spinner-lg text-primary mb-4"></div>
+          <p className="text-slate-500 font-medium">Loading execution details...</p>
         </div>
       </div>
     );
@@ -218,12 +235,14 @@ export default function ExecutionDetailsPage() {
 
   if (!execution) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <XCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <XCircle className="w-8 h-8 text-red-500" />
+          </div>
           <h1 className="text-xl font-bold text-slate-900 mb-2">Execution Not Found</h1>
-          <p className="text-slate-600 mb-4">The execution you're looking for doesn't exist.</p>
-          <Link href="/dashboard" className="text-primary hover:underline">
+          <p className="text-slate-500 mb-4">The execution you're looking for doesn't exist.</p>
+          <Link href="/dashboard" className="text-primary hover:underline font-medium">
             Back to Dashboard
           </Link>
         </div>
@@ -234,10 +253,10 @@ export default function ExecutionDetailsPage() {
   const status = statusConfig[execution.status] || statusConfig.pending;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50/50">
       {/* Header */}
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <header className="bg-white border-b border-slate-200/50">
+        <div className="px-6 py-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <Link 
@@ -261,9 +280,9 @@ export default function ExecutionDetailsPage() {
               </div>
             </div>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <span 
-                className="px-3 py-1 rounded-full text-sm font-medium"
+                className="px-3 py-1.5 rounded-full text-sm font-semibold"
                 style={{ backgroundColor: status.bg, color: status.color }}
               >
                 {status.label}
@@ -273,8 +292,9 @@ export default function ExecutionDetailsPage() {
                 <button
                   onClick={() => setShowCancelConfirm(true)}
                   disabled={actionLoading}
-                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors disabled:opacity-50"
+                  className="btn-secondary"
                 >
+                  <Pause className="w-4 h-4 mr-2" />
                   Cancel
                 </button>
               ) : null}
@@ -283,32 +303,37 @@ export default function ExecutionDetailsPage() {
                 <button
                   onClick={handleRetry}
                   disabled={actionLoading}
-                  className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="btn-primary"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-4 h-4 mr-2" />
                   Retry
                 </button>
               )}
               
-              {execution.status === 'waiting_approval' && (
+              {execution.status === 'waiting_approval' && currentUserRole === 'admin' && (
                 <>
                   <button
                     onClick={handleApprove}
                     disabled={actionLoading}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                    className="btn-primary bg-green-600 hover:bg-green-700"
                   >
-                    <CheckCircle className="w-4 h-4" />
+                    <CheckCircle className="w-4 h-4 mr-2" />
                     Approve
                   </button>
                   <button
                     onClick={() => setShowRejectConfirm(true)}
                     disabled={actionLoading}
-                    className="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+                    className="btn-danger"
                   >
-                    <XCircle className="w-4 h-4" />
+                    <XCircle className="w-4 h-4 mr-2" />
                     Reject
                   </button>
                 </>
+              )}
+              {execution.status === 'waiting_approval' && currentUserRole !== 'admin' && (
+                <div className="text-sm text-slate-400 italic">
+                  Only admins can approve or reject.
+                </div>
               )}
             </div>
           </div>
@@ -316,9 +341,9 @@ export default function ExecutionDetailsPage() {
       </header>
 
       {/* Tabs */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav className="flex gap-8">
+      <div className="bg-white border-b border-slate-200/50">
+        <div className="px-6">
+          <nav className="flex gap-1">
             {[
               { id: 'details', label: 'Details', icon: FileText },
               { id: 'steps', label: 'Steps', icon: Activity },
@@ -329,10 +354,10 @@ export default function ExecutionDetailsPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`flex items-center gap-2 py-4 border-b-2 font-medium text-sm transition-colors ${
+                className={`flex items-center gap-2 px-4 py-3.5 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab.id
                     ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <tab.icon className="w-4 h-4" />
@@ -344,45 +369,45 @@ export default function ExecutionDetailsPage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="p-8">
         {activeTab === 'details' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Main Info */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
-                <h2 className="text-lg font-semibold text-slate-900 mb-4">Execution Information</h2>
-                <dl className="grid grid-cols-2 gap-4">
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-slate-900 mb-6">Execution Information</h2>
+                <dl className="grid grid-cols-2 gap-6">
                   <div>
-                    <dt className="text-sm font-medium text-slate-500">Workflow</dt>
+                    <dt className="text-sm font-medium text-slate-500 mb-1">Workflow</dt>
                     <dd className="text-sm text-slate-900 flex items-center gap-2">
                       <Workflow className="w-4 h-4 text-slate-400" />
                       {execution.workflow?.name || 'Unknown'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-slate-500">Version</dt>
+                    <dt className="text-sm font-medium text-slate-500 mb-1">Version</dt>
                     <dd className="text-sm text-slate-900">v{execution.workflowVersion || 1}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-slate-500">Started</dt>
+                    <dt className="text-sm font-medium text-slate-500 mb-1">Started</dt>
                     <dd className="text-sm text-slate-900 flex items-center gap-2">
                       <Calendar className="w-4 h-4 text-slate-400" />
                       {new Date(execution.startedAt).toLocaleString()}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-slate-500">Duration</dt>
+                    <dt className="text-sm font-medium text-slate-500 mb-1">Duration</dt>
                     <dd className="text-sm text-slate-900 flex items-center gap-2">
                       <Clock className="w-4 h-4 text-slate-400" />
                       {formatDuration(execution.startedAt, execution.endedAt)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-slate-500">Retries</dt>
+                    <dt className="text-sm font-medium text-slate-500 mb-1">Retries</dt>
                     <dd className="text-sm text-slate-900">{execution.retries || 0}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-slate-500">Triggered By</dt>
+                    <dt className="text-sm font-medium text-slate-500 mb-1">Triggered By</dt>
                     <dd className="text-sm text-slate-900 flex items-center gap-2">
                       <User className="w-4 h-4 text-slate-400" />
                       {execution.triggerer?.name || 'System'}
@@ -394,33 +419,33 @@ export default function ExecutionDetailsPage() {
 
             {/* Sidebar Stats */}
             <div className="space-y-6">
-              <div className="bg-white rounded-xl border border-slate-200 p-6">
-                <h2 className="text-lg font-semibold text-slate-900 mb-4">Statistics</h2>
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-slate-900 mb-6">Statistics</h2>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="text-sm text-slate-500">Status</span>
                     <span 
-                      className="px-2 py-1 rounded-full text-xs font-medium"
+                      className="px-2.5 py-1 rounded-full text-xs font-semibold"
                       style={{ backgroundColor: status.bg, color: status.color }}
                     >
                       {status.label}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="text-sm text-slate-500">Duration</span>
-                    <span className="text-sm font-medium text-slate-900">
+                    <span className="text-sm font-semibold text-slate-900">
                       {formatDuration(execution.startedAt, execution.endedAt)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between py-2 border-b border-slate-100">
                     <span className="text-sm text-slate-500">Steps</span>
-                    <span className="text-sm font-medium text-slate-900">
+                    <span className="text-sm font-semibold text-slate-900">
                       {execution.steps?.length || 0}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between py-2">
                     <span className="text-sm text-slate-500">Logs</span>
-                    <span className="text-sm font-medium text-slate-900">
+                    <span className="text-sm font-semibold text-slate-900">
                       {execution.logs?.length || 0}
                     </span>
                   </div>
@@ -431,14 +456,12 @@ export default function ExecutionDetailsPage() {
         )}
 
         {activeTab === 'steps' && (
-          <div className="bg-white rounded-xl border border-slate-200">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-lg font-semibold text-slate-900">Execution Steps</h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Step-by-step execution progress
-              </p>
+              <p className="text-sm text-slate-500 mt-1">Step-by-step execution progress</p>
             </div>
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-100">
               {execution.steps && execution.steps.length > 0 ? (
                 execution.steps.map((step: ExecutionStep, index: number) => {
                   const stepStatusConfig = getStepStatusConfig(step.status);
@@ -453,7 +476,7 @@ export default function ExecutionDetailsPage() {
                       <div className="flex items-start gap-4">
                         {/* Step Number Circle */}
                         <div 
-                          className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm"
+                          className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm"
                           style={{ 
                             backgroundColor: stepStatusConfig.bg,
                             color: stepStatusConfig.color,
@@ -473,23 +496,23 @@ export default function ExecutionDetailsPage() {
                         
                         {/* Step Details */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-3">
                               <h3 className="text-base font-semibold text-slate-900">{step.stepName}</h3>
                               <span 
-                                className="px-2 py-0.5 rounded text-xs font-medium capitalize"
+                                className="badge-modern capitalize"
                                 style={{ backgroundColor: stepStatusConfig.bg, color: stepStatusConfig.color }}
                               >
                                 {step.stepType}
                               </span>
                               <span 
-                                className="px-2 py-0.5 rounded text-xs font-medium"
+                                className="badge-modern"
                                 style={{ backgroundColor: stepStatusConfig.bg, color: stepStatusConfig.color }}
                               >
                                 {stepStatusConfig.label}
                               </span>
                             </div>
-                            <span className="text-sm text-slate-500">{duration}</span>
+                            <span className="text-sm font-medium text-slate-500">{duration}</span>
                           </div>
                           
                           {/* Timing Info */}
@@ -515,7 +538,7 @@ export default function ExecutionDetailsPage() {
                           {step.output && Object.keys(step.output).length > 0 && (
                             <div className="mt-3">
                               <p className="text-xs font-medium text-slate-500 mb-1">Output:</p>
-                              <pre className="bg-slate-50 rounded p-3 text-xs text-slate-700 overflow-x-auto">
+                              <pre className="bg-slate-50 rounded-lg p-3 text-xs text-slate-700 overflow-x-auto">
                                 {JSON.stringify(step.output, null, 2)}
                               </pre>
                             </div>
@@ -526,7 +549,7 @@ export default function ExecutionDetailsPage() {
                   );
                 })
               ) : (
-                <div className="p-8 text-center text-slate-500">
+                <div className="p-12 text-center text-slate-500">
                   No steps recorded for this execution
                 </div>
               )}
@@ -535,14 +558,14 @@ export default function ExecutionDetailsPage() {
         )}
 
         {activeTab === 'logs' && (
-          <div className="bg-white rounded-xl border border-slate-200">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-lg font-semibold text-slate-900">Execution Logs</h2>
             </div>
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-100">
               {execution.logs && execution.logs.length > 0 ? (
                 execution.logs.map((log: ExecutionLog) => (
-                  <div key={log.id} className="p-4 flex items-start gap-4 hover:bg-slate-50">
+                  <div key={log.id} className="p-4 flex items-start gap-4 hover:bg-slate-50 transition-colors">
                     <div className="flex-shrink-0 mt-0.5">
                       {getLogIcon(log.status)}
                     </div>
@@ -565,7 +588,7 @@ export default function ExecutionDetailsPage() {
                   </div>
                 ))
               ) : (
-                <div className="p-8 text-center text-slate-500">
+                <div className="p-12 text-center text-slate-500">
                   No logs available for this execution
                 </div>
               )}
@@ -574,7 +597,7 @@ export default function ExecutionDetailsPage() {
         )}
 
         {activeTab === 'input' && (
-          <div className="bg-white rounded-xl border border-slate-200">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-lg font-semibold text-slate-900">Input Data</h2>
             </div>
@@ -591,7 +614,7 @@ export default function ExecutionDetailsPage() {
         )}
 
         {activeTab === 'output' && (
-          <div className="bg-white rounded-xl border border-slate-200">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-slate-200">
               <h2 className="text-lg font-semibold text-slate-900">Output Data</h2>
             </div>

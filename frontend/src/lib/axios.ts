@@ -14,14 +14,14 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const fullUrl = `${config.baseURL || ''}${config.url || ''}`;
-  console.log('[axios] Request interceptor, URL:', fullUrl);
+  console.log('[axios] Request interceptor, URL:', fullUrl, 'method:', config.method);
   
   if (typeof window !== 'undefined') {
     try {
       const token = localStorage.getItem('token');
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
-        console.log('[axios] Token added to request');
+        console.log('[axios] Token added to request, method:', config.method);
       } else {
         console.log('[axios] No token found in localStorage');
       }

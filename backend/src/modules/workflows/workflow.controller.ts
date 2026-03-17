@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import WorkflowService from './workflow.service';
-import { apiSuccess } from '../../utils/api-response';
+import { apiSuccess, apiForbidden } from '../../utils/api-response';
 import { APP_CONSTANTS } from '../../constants/app.constants';
+import { decodeToken } from '../../utils/jwt';
 
 export class WorkflowController {
   async findAll(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -39,6 +40,28 @@ export class WorkflowController {
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       console.log('[WorkflowController] Incoming create workflow body:', JSON.stringify(req.body, null, 2));
+      
+      // Check user role - block admin from creating workflows
+      let userRole = 'user';
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const decoded = decodeToken(token);
+        if (decoded) {
+          userRole = decoded.role || 'user';
+        }
+      }
+      
+      console.log('[WorkflowController] create requested by role:', userRole);
+      
+      if (userRole === 'admin') {
+        console.log('[WorkflowController] create blocked for admin');
+        res.status(403).json({
+          success: false,
+          message: 'Admin users cannot create workflows. Admin role is restricted to approval and oversight actions.'
+        });
+        return;
+      }
       
       const { name, description, inputSchema, startStepId, isActive, triggerType, steps } = req.body;
       
@@ -92,9 +115,28 @@ export class WorkflowController {
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
-      await WorkflowService.delete(id);
+      
+      // Decode JWT from Authorization header to get user role (auth middleware disabled for dev)
+      let userRole = 'user';
+      const authHeader = req.headers.authorization;
+      console.log('[WorkflowController] delete requested for workflow:', id);
+      console.log('[WorkflowController] auth header:', authHeader ? 'present' : 'missing');
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        const decoded = decodeToken(token);
+        console.log('[WorkflowController] decoded token:', decoded);
+        if (decoded) {
+          userRole = decoded.role || 'user';
+        }
+      }
+      
+      console.log('[WorkflowController] Delete requested for workflow:', id, 'userRole:', userRole);
+      await WorkflowService.delete(id, userRole);
+      console.log('[WorkflowController] delete completed, sending success response');
       apiSuccess(res, 'Workflow deleted successfully');
-    } catch (error) {
+    } catch (error: any) {
+      console.error('[WorkflowController] delete error:', error.message || error);
+      console.error('[WorkflowController] delete error stack:', error.stack);
       next(error);
     }
   }

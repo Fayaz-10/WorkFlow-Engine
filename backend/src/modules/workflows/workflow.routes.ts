@@ -38,6 +38,11 @@ const createValidation = validateBody(
       stepType: z.enum(['task', 'approval', 'notification']),
       order: z.number().int().min(0),
       config: z.record(z.any()).optional(),
+      rules: z.array(z.object({
+        condition: z.string(),
+        nextStepId: z.string().nullable(),
+        priority: z.number().int().min(0).optional().default(0),
+      })).optional(),
     })).optional().default([]),
   })
 );

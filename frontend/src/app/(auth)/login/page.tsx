@@ -36,7 +36,6 @@ export default function LoginPage() {
       console.error('Error response:', err?.response?.data);
       console.error('Error isAxiosError:', err?.isAxiosError);
       
-      // More detailed error message
       let errorMessage = 'Login failed. Please check your credentials and try again.';
       
       if (err?.isAxiosError) {
@@ -65,60 +64,60 @@ export default function LoginPage() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-slate-50 via-white to-slate-100">
+    <div className="min-h-screen flex bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
       {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-indigo-600 via-purple-600 to-violet-700">
+      <div className="hidden lg:flex lg:w-[480px] relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
         {/* Animated Background Elements */}
         <div className="absolute inset-0">
-          <div className="absolute top-1/4 -left-20 w-80 h-80 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-500/10 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/4 -left-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-violet-500/15 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl"></div>
         </div>
 
         {/* Dotted Grid Pattern */}
-        <div className="absolute inset-0 opacity-20" style={{ 
+        <div className="absolute inset-0 opacity-10" style={{ 
           backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.3) 1px, transparent 1px)',
           backgroundSize: '32px 32px'
         }}></div>
 
-        <div className="relative z-10 flex flex-col justify-center px-16 py-12">
+        <div className="relative z-10 flex flex-col justify-center px-12 py-12">
           {/* Logo */}
           <div className="flex items-center space-x-3 mb-12">
-            <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/30">
+            <div className="w-12 h-12 bg-white/10 backdrop-blur-sm rounded-xl flex items-center justify-center border border-white/20">
               <Zap className="w-7 h-7 text-white" />
             </div>
             <span className="text-3xl font-bold text-white tracking-tight">FlowForge</span>
           </div>
 
           {/* Hero Content */}
-          <h1 className="text-5xl font-bold text-white leading-tight mb-6">
-            Design, automate, and track<br />
-            <span className="text-purple-200">workflows with precision</span>
+          <h1 className="text-4xl font-bold text-white leading-tight mb-6">
+            Design, automate,<br />
+            <span className="text-indigo-300">and track workflows</span>
           </h1>
-          <p className="text-xl text-white/80 mb-12 max-w-lg">
+          <p className="text-lg text-slate-300 mb-10 max-w-md leading-relaxed">
             Build powerful automation workflows that streamline your business processes. 
             From simple approvals to complex multi-step pipelines.
           </p>
 
           {/* Features */}
-          <div className="space-y-6">
+          <div className="space-y-5">
             {features.map((feature, index) => (
-              <div key={index} className="flex items-center space-x-4 text-white/90">
-                <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center border border-white/30">
+              <div key={index} className="flex items-center space-x-4 text-slate-200">
+                <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center border border-white/10">
                   <feature.icon className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="font-semibold">{feature.title}</div>
-                  <div className="text-sm text-white/70">{feature.description}</div>
+                  <div className="font-semibold text-white">{feature.title}</div>
+                  <div className="text-sm text-slate-400">{feature.description}</div>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Trust Badge */}
-          <div className="mt-12 pt-8 border-t border-white/20">
-            <p className="text-sm text-white/60 mb-4">Trusted by innovative teams worldwide</p>
-            <div className="flex space-x-8 opacity-50">
+          <div className="mt-12 pt-8 border-t border-white/10">
+            <p className="text-sm text-slate-500 mb-4">Trusted by innovative teams worldwide</p>
+            <div className="flex space-x-6 opacity-40">
               <div className="h-8 w-24 bg-white/30 rounded"></div>
               <div className="h-8 w-24 bg-white/30 rounded"></div>
               <div className="h-8 w-24 bg-white/30 rounded"></div>
@@ -128,17 +127,17 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel - Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
+      <div className="w-full lg:flex-1 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden flex items-center justify-center space-x-2 mb-8">
-            <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
+            <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center shadow-lg shadow-slate-900/20">
               <Zap className="w-6 h-6 text-white" />
             </div>
-            <span className="text-2xl font-bold text-indigo-600">FlowForge</span>
+            <span className="text-2xl font-bold text-slate-900">FlowForge</span>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200/60 p-8">
             {/* Header */}
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
@@ -146,8 +145,11 @@ export default function LoginPage() {
             </div>
 
             {/* Demo Credentials Banner */}
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
-              <p className="text-sm text-amber-800 font-medium mb-2">Demo Credentials</p>
+            <div className="bg-amber-50/70 border border-amber-200/60 rounded-xl p-4 mb-6">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
+                <p className="text-sm font-semibold text-amber-800">Demo Credentials</p>
+              </div>
               <div className="space-y-1 text-sm text-amber-700">
                 <p><span className="font-medium">Admin:</span> admin@flowforge.com / Admin@123</p>
                 <p><span className="font-medium">User:</span> user@flowforge.com / User@123</p>
@@ -156,7 +158,12 @@ export default function LoginPage() {
 
             {/* Error Message */}
             {(error || localError) && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm">
+              <div className="bg-red-50/80 border border-red-200/60 text-red-700 px-4 py-3.5 rounded-xl mb-6 text-sm flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                </div>
                 {localError || error}
               </div>
             )}
@@ -165,7 +172,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Email Field */}
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                <label htmlFor="email" className="input-label">
                   Email Address
                 </label>
                   <input
@@ -173,7 +180,7 @@ export default function LoginPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all outline-none"
+                    className="input-modern"
                     placeholder="you@example.com"
                     required
                   />
@@ -181,7 +188,7 @@ export default function LoginPage() {
 
               {/* Password Field */}
               <div>
-                <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
+                <label htmlFor="password" className="input-label">
                   Password
                 </label>
                 <div className="relative">
@@ -190,14 +197,14 @@ export default function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all outline-none pr-12"
-                    placeholder="••••••••"
+                    className="input-modern pr-12"
+                    placeholder="Enter your password"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -211,11 +218,11 @@ export default function LoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/20"
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary/20"
                   />
                   <span className="ml-2 text-sm text-slate-600">Remember me</span>
                 </label>
-                <a href="#" className="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                <a href="#" className="text-sm text-primary font-medium hover:text-primary-hover transition-colors">
                   Forgot password?
                 </a>
               </div>
@@ -224,24 +231,24 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition-all flex items-center justify-center space-x-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                className="btn-primary w-full py-3"
               >
                 {isLoading ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <div className="spinner mr-2"></div>
                     <span>Signing in...</span>
                   </>
                 ) : (
                   <>
                     <span>Sign in</span>
-                    <ArrowRight className="w-5 h-5" />
+                    <ArrowRight className="w-5 h-5 ml-2" />
                   </>
                 )}
               </button>
             </form>
 
             {/* Divider */}
-            <div className="relative my-6">
+            <div className="relative my-8">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-slate-200"></div>
               </div>
@@ -253,7 +260,7 @@ export default function LoginPage() {
             {/* Register Link */}
             <p className="text-center text-slate-600">
               Don't have an account?{' '}
-              <Link href="/register" className="text-indigo-600 font-semibold hover:text-indigo-800">
+              <Link href="/register" className="text-primary font-semibold hover:text-primary-hover transition-colors">
                 Create one
               </Link>
             </p>
